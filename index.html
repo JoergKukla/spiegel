@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mein Spiegel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#000; --cy:#38f0ff; --cy2:#14c4e0; --dim:#2a7f8c; --fg:#dffcff;
+    --glow:0 0 14px rgba(56,240,255,.55), 0 0 50px rgba(56,240,255,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  #dust{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  body{
+    background:radial-gradient(circle at 50% 50%, #03161a 0%, #000 60%);
+    color:var(--fg);overflow:hidden;user-select:none;
+    font-family:"Orbitron",-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;
+  }
+  /* HUD-Eckklammern */
+  .frame b{position:fixed;width:min(10vw,70px);height:min(10vw,70px);border:2px solid var(--dim);opacity:.5;z-index:5}
+  .frame b.tl{top:20px;left:20px;border-right:0;border-bottom:0}
+  .frame b.tr{top:20px;right:20px;border-left:0;border-bottom:0}
+  .frame b.bl{bottom:20px;left:20px;border-right:0;border-top:0}
+  .frame b.br{bottom:20px;right:20px;border-left:0;border-top:0}
+
+  /* Riesiger Ring, zentriert */
+  .rings{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:min(185vw,132vh);aspect-ratio:1/1;z-index:0;pointer-events:none;overflow:visible}
+  .rings circle,.rings line{fill:none;stroke:var(--cy);filter:drop-shadow(0 0 6px rgba(56,240,255,.5))}
+  .spin   {transform-origin:50% 50%;animation:spin 60s linear infinite}
+  .spinrev{transform-origin:50% 50%;animation:spin 40s linear infinite reverse}
+  .spinfast{transform-origin:50% 50%;animation:spin 22s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{opacity:.9}50%{opacity:.55}}
+
+  /* Drei an der Mitte verankerte Ebenen */
+  .layer{position:fixed;left:50%;z-index:1;text-align:center;width:94%}
+  .top{bottom:55%;transform:translateX(-50%)}      /* Uhr oberhalb der Mitte */
+  .mid{top:50%;transform:translate(-50%,-50%)}      /* Wetter in der Kreismitte */
+  .bot{top:54%;transform:translateX(-50%)}          /* Buttons unterhalb der Mitte */
+
+  .time{font-size:min(46vw,390px);font-weight:900;letter-spacing:.01em;color:#eaffff;
+    text-shadow:var(--glow);font-variant-numeric:tabular-nums;line-height:.9}
+  .date{margin-top:.25em;font-size:min(4.4vw,30px);font-weight:500;letter-spacing:.3em;
+    text-transform:uppercase;color:var(--cy)}
+
+  .wx{display:flex;align-items:center;justify-content:center;gap:.5em}
+  .wx .temp{font-size:min(11vw,86px);font-weight:700;color:#eaffff;text-shadow:var(--glow);font-variant-numeric:tabular-nums;line-height:1}
+  .wx .desc{font-size:min(4.4vw,30px);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+
+  .greet{font-size:min(3.8vw,26px);letter-spacing:.34em;text-transform:uppercase;color:var(--cy2);
+    text-shadow:0 0 10px rgba(56,240,255,.35);animation:pulse 4s ease-in-out infinite;margin-top:min(2.5vh,20px)}
+
+  .apps{display:flex;flex-wrap:wrap;gap:min(6vw,48px) min(5vw,40px);justify-content:center}
+  .rowbreak{flex-basis:100%;height:0}
+  .node{text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:min(1.8vh,14px)}
+  .node .disc{width:min(23vw,138px);height:min(23vw,138px);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:min(10.5vw,62px);
+    background:radial-gradient(circle at 50% 40%, rgba(56,240,255,.14), rgba(56,240,255,.02) 70%);
+    border:2px solid rgba(56,240,255,.5);box-shadow:0 0 18px rgba(56,240,255,.25),inset 0 0 22px rgba(56,240,255,.12);
+    transition:transform .08s, box-shadow .2s}
+  .node:active .disc{transform:scale(.93);box-shadow:0 0 30px rgba(56,240,255,.55),inset 0 0 26px rgba(56,240,255,.25)}
+  .node .lbl{font-size:min(3.4vw,23px);letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+</style>
+</head>
+<body>
+  <canvas id="dust"></canvas>
+  <div class="frame"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b></div>
+
+  <svg class="rings" viewBox="0 0 400 400" aria-hidden="true">
+    <circle class="spin"     cx="200" cy="200" r="196" stroke-width="1.5" stroke-dasharray="3 26" opacity=".8"/>
+    <circle class="spinrev"  cx="200" cy="200" r="182" stroke-width="2.5" stroke-dasharray="90 60" opacity=".9"/>
+    <circle                  cx="200" cy="200" r="168" stroke-width="1"   stroke-dasharray="1 9"  opacity=".5"/>
+    <circle class="spinfast" cx="200" cy="200" r="150" stroke-width="3"   stroke-dasharray="4 300" opacity="1"/>
+    <circle                  cx="200" cy="200" r="150" stroke-width="1"   opacity=".3"/>
+    <circle class="spin"     cx="200" cy="200" r="126" stroke-width="1.5" stroke-dasharray="40 24" opacity=".7"/>
+    <circle class="spinrev"  cx="200" cy="200" r="104" stroke-width="1"   stroke-dasharray="2 14" opacity=".55"/>
+    <line class="spinrev"  x1="200" y1="4"  x2="200" y2="26" stroke-width="2.5"/>
+    <line class="spinfast" x1="200" y1="50" x2="200" y2="74" stroke-width="2.5"/>
+  </svg>
+
+  <div class="layer top">
+    <div class="time" id="clock">--:--</div>
+    <div class="date" id="date">&nbsp;</div>
+    <div class="greet" id="greeting">&nbsp;</div>
+  </div>
+
+  <div class="layer mid">
+    <div class="wx">
+      <div class="temp" id="temp">--°</div>
+      <div class="desc" id="wdesc">lädt …</div>
+    </div>
+  </div>
+
+  <div class="layer bot">
+    <nav class="apps">
+      <a class="node" href="market://search?q=">
+        <span class="disc">🏪</span><span class="lbl">Store</span></a>
+      <a class="node" href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fm.youtube.com%2F;end">
+        <span class="disc">▶️</span><span class="lbl">YouTube</span></a>
+      <a class="node" href="spotify://">
+        <span class="disc">🎵</span><span class="lbl">Spotify</span></a>
+      <a class="node" href="https://www.google.com">
+        <span class="disc">🌐</span><span class="lbl">Web</span></a>
+      <i class="rowbreak"></i>
+      <a class="node" href="intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=net.sourceforge.photomaton17;end">
+        <span class="disc">📸</span><span class="lbl">Fotobox</span></a>
+    </nav>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  var days=["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+  var months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  function pad(n){return (n<10?"0":"")+n;}
+  function tick(){
+    var d=new Date();
+    document.getElementById("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
+    document.getElementById("date").textContent=days[d.getDay()]+" · "+pad(d.getDate())+". "+months[d.getMonth()];
+    var h=d.getHours(),g;
+    g = h<5?"Gute Nacht": h<11?"Guten Morgen": h<14?"Mahlzeit": h<18?"Guten Tag":"Guten Abend";
+    document.getElementById("greeting").textContent=g;
+  }
+  tick();
+  setTimeout(function(){tick();setInterval(tick,60000);},(60-new Date().getSeconds())*1000);
+  setInterval(tick,15000);
+
+  var wcodes={0:"klar",1:"heiter",2:"wolkig",3:"bedeckt",45:"Nebel",48:"Reifnebel",
+    51:"Niesel",53:"Niesel",55:"Niesel",61:"Regen",63:"Regen",65:"Starkregen",
+    71:"Schnee",73:"Schnee",75:"Schneefall",80:"Schauer",81:"Schauer",82:"Schauer",
+    95:"Gewitter",96:"Gewitter",99:"Gewitter"};
+  function loadWeather(lat,lon){
+    var url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code&timezone=auto";
+    fetch(url).then(function(r){return r.json();}).then(function(j){
+      var c=j.current;
+      document.getElementById("temp").textContent=Math.round(c.temperature_2m)+"°";
+      document.getElementById("wdesc").textContent=wcodes[c.weather_code]||"—";
+    }).catch(function(){
+      document.getElementById("temp").textContent="–";
+      document.getElementById("wdesc").textContent="offline";
+    });
+  }
+  // Fester Ort: Wangerland (ungefähre Ortskoordinaten, keine Straßenadresse).
+  loadWeather(53.69, 7.93);
+  setInterval(function(){loadWeather(53.69,7.93);}, 15*60*1000);
+
+  if("wakeLock" in navigator){ navigator.wakeLock.request("screen").catch(function(){}); }
+
+  // ---- Sternenstaub, wirbelnd aus der Mitte ----
+  (function(){
+    var cv=document.getElementById("dust"), ctx=cv.getContext("2d");
+    var dpr=Math.min(window.devicePixelRatio||1, 1.5);
+    var W,H,CX,CY,maxR;
+    function resize(){
+      W=cv.width=Math.floor(innerWidth*dpr); H=cv.height=Math.floor(innerHeight*dpr);
+      cv.style.width=innerWidth+"px"; cv.style.height=innerHeight+"px";
+      CX=W/2; CY=H/2; maxR=Math.hypot(CX,CY);
+    }
+    resize(); window.addEventListener("resize",resize);
+
+    var ps=[], MAX=560;
+    function spawn(){
+      ps.push({
+        a:Math.random()*Math.PI*2,
+        r:Math.random()*12*dpr,
+        vr:(0.45+Math.random()*1.6)*dpr,
+        va:(0.006+Math.random()*0.012)*(Math.random()<0.15?-1:1),
+        s:(0.22+Math.random()*0.65)*dpr
+      });
+    }
+    function frame(){
+      ctx.globalCompositeOperation="destination-out";
+      ctx.fillStyle="rgba(0,0,0,0.10)";
+      ctx.fillRect(0,0,W,H);
+      ctx.globalCompositeOperation="lighter";
+      for(var i=0;i<4;i++){ if(ps.length<MAX) spawn(); }
+      for(var j=ps.length-1;j>=0;j--){
+        var p=ps[j];
+        p.r+=p.vr; p.a+=p.va; p.vr*=1.004;
+        var al=1-p.r/maxR;
+        if(al<=0){ ps.splice(j,1); continue; }
+        var x=CX+Math.cos(p.a)*p.r, y=CY+Math.sin(p.a)*p.r;
+        ctx.fillStyle="rgba("+(56+Math.floor(al*55))+",236,255,"+(al*0.5)+")";
+        ctx.beginPath(); ctx.arc(x,y,p.s*(0.3+(1-al)*1.7),0,6.2832); ctx.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+})();
+</script>
+</body>
+</html>
